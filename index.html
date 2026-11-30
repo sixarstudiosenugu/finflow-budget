@@ -138,7 +138,7 @@
       <div class="flex items-center gap-2.5 text-xs sm:text-sm text-emerald-950">
         <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 font-bold shrink-0">₦</span>
         <span>
-          Viewing <strong>November 2026</strong> sample Nigerian Naira (₦) budget data. Edit entries, connect <strong>GitHub Sync</strong>, or clear samples to start fresh.
+          Viewing <strong>November 2026</strong> sample Nigerian Naira (₦) budget data. Edit entries, sync to <strong>GitHub</strong>, or clear samples to start fresh.
         </span>
       </div>
       <button id="clearSampleBtn" type="button"
@@ -409,8 +409,8 @@
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4">
       <div class="flex items-start justify-between">
         <div>
-          <h3 class="text-base font-bold text-slate-900">GitHub Private JSON Sync</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Auto-save &amp; pull <code class="bg-slate-100 px-1 rounded">budget-data.json</code> from your GitHub repository</p>
+          <h3 class="text-base font-bold text-slate-900">GitHub JSON Sync</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Auto-commit &amp; pull <code class="bg-slate-100 px-1 rounded">budget-data.json</code> on <code class="bg-slate-100 px-1 rounded">sixarstudiosenugu/finflow-budget</code></p>
         </div>
         <button id="closeGithubModalBtn" type="button" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer">✕</button>
       </div>
@@ -418,13 +418,13 @@
       <form id="githubSyncForm" class="space-y-3">
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">GitHub Username / Owner</label>
-          <input id="ghOwner" type="text" required value="sixarstudiosenugu" placeholder="e.g., sixarstudiosenugu"
+          <input id="ghOwner" type="text" required value="sixarstudiosenugu"
             class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-brand-500 focus:outline-none" />
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Repository Name</label>
-            <input id="ghRepo" type="text" required value="finflow-budget" placeholder="e.g., finflow-budget"
+            <input id="ghRepo" type="text" required value="finflow-budget"
               class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-brand-500 focus:outline-none" />
           </div>
           <div>
@@ -434,16 +434,15 @@
           </div>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Fine-Grained Personal Access Token <span class="text-slate-400 font-normal">(for pushing updates)</span></label>
-          <input id="ghToken" type="password" placeholder="github_pat_... (optional for read-only public pull)"
-            class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-brand-500 focus:outline-none" />
-          <p class="text-[11px] text-slate-400 mt-1">Public <code class="bg-slate-100 px-1 rounded">budget-data.json</code> pulls without a token. Add a token scoped to <strong>Contents: Read &amp; Write</strong> on <code class="bg-slate-100 px-1 rounded">sixarstudiosenugu/finflow-budget</code> to commit edits automatically.</p>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Fine-Grained Personal Access Token</label>
+          <input id="ghToken" type="text" required value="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"
+            class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono text-slate-900 focus:border-brand-500 focus:outline-none" />
         </div>
 
         <div class="flex items-center justify-between pt-2 gap-2">
-          <button id="disconnectGithubBtn" type="button"
-            class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition cursor-pointer">
-            Disconnect
+          <button id="pushNowBtn" type="button"
+            class="px-3 py-2 rounded-xl text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer">
+            Push Now
           </button>
           <div class="flex items-center gap-2">
             <button id="pullNowBtn" type="button"
@@ -471,14 +470,14 @@
   <script>
     (() => {
       const STORAGE_KEY = 'finflow_budget_ngn_v1';
-      const GH_CONFIG_KEY = 'finflow_github_sync_v1';
+      const GH_CONFIG_KEY = 'finflow_github_sync_v2';
       const DEFAULT_MONTH = '2026-11';
       const DEFAULT_GH_CONFIG = {
         owner: 'sixarstudiosenugu',
         repo: 'finflow-budget',
         branch: 'main',
         path: 'budget-data.json',
-        token: '',
+        token: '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',
       };
 
       const CATEGORIES = {
@@ -586,7 +585,12 @@
         try {
           const raw = localStorage.getItem(GH_CONFIG_KEY);
           if (raw) {
-            return { ...DEFAULT_GH_CONFIG, ...JSON.parse(raw) };
+            const parsed = JSON.parse(raw);
+            return {
+              ...DEFAULT_GH_CONFIG,
+              ...parsed,
+              token: parsed.token || DEFAULT_GH_CONFIG.token,
+            };
           }
         } catch {
           // ignore
@@ -616,7 +620,7 @@
         if (!skipRemote && ghConfig && ghConfig.token) {
           setSyncBadge('syncing', 'Syncing...');
           clearTimeout(syncTimer);
-          syncTimer = setTimeout(() => pushToGithub(), 1500);
+          syncTimer = setTimeout(() => pushToGithub(), 1000);
         }
       }
 
@@ -635,16 +639,22 @@
         return new TextDecoder().decode(bytes);
       }
 
+      function getContentsApiUrl() {
+        const encodedPath = ghConfig.path.split('/').map(encodeURIComponent).join('/');
+        return `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${encodedPath}`;
+      }
+
       function applyRemoteBudgetData(remoteContent) {
         if (!remoteContent || typeof remoteContent !== 'object' || !remoteContent.months) return;
         const hasEntries = Object.values(remoteContent.months).some(
           (list) => Array.isArray(list) && list.length > 0
         );
+        if (!hasEntries) return;
         state = {
           currency: remoteContent.currency || '₦',
           selectedMonth: state.selectedMonth || remoteContent.selectedMonth || DEFAULT_MONTH,
-          sampleActive: hasEntries ? Boolean(remoteContent.sampleActive) : state.sampleActive,
-          months: hasEntries ? remoteContent.months : state.months,
+          sampleActive: Boolean(remoteContent.sampleActive),
+          months: remoteContent.months,
         };
         saveState(true);
         initSelectors();
@@ -657,8 +667,8 @@
 
         try {
           if (ghConfig.token) {
-            const apiUrl = `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/contents/${ghConfig.path}`;
-            const res = await fetch(apiUrl, {
+            const res = await fetch(getContentsApiUrl(), {
+              cache: 'no-store',
               headers: {
                 Authorization: `Bearer ${ghConfig.token}`,
                 Accept: 'application/vnd.github+json',
@@ -668,7 +678,10 @@
               await pushToGithub();
               return;
             }
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            if (!res.ok) {
+              const errBody = await res.json().catch(() => ({}));
+              throw new Error(`GET ${res.status}: ${errBody.message || res.statusText}`);
+            }
             const data = await res.json();
             ghFileSha = data.sha;
             const remoteContent = JSON.parse(decodeBase64Utf8(data.content));
@@ -678,10 +691,9 @@
             return;
           }
 
-          // Public raw JSON pull when no token is provided
           const branch = ghConfig.branch || 'main';
           const rawUrl = `https://raw.githubusercontent.com/${ghConfig.owner}/${ghConfig.repo}/${branch}/${ghConfig.path}?t=${Date.now()}`;
-          const rawRes = await fetch(rawUrl);
+          const rawRes = await fetch(rawUrl, { cache: 'no-store' });
           if (!rawRes.ok) throw new Error(`HTTP ${rawRes.status}`);
           const remoteContent = await rawRes.json();
           applyRemoteBudgetData(remoteContent);
@@ -690,54 +702,59 @@
         } catch (err) {
           console.error('GitHub pull failed:', err);
           setSyncBadge('error', 'Sync Error');
-          if (!silent) showToast('Could not pull budget-data.json — check repo/path');
+          if (!silent) showToast(err.message || 'Could not pull budget-data.json');
         }
       }
 
       async function pushToGithub() {
         if (!ghConfig || !ghConfig.token) {
-          showToast('Saved locally — add a GitHub token in GitHub Sync to commit to GitHub');
+          showToast('Saved locally — no GitHub token configured');
           return;
         }
-        const url = `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/contents/${ghConfig.path}`;
+        setSyncBadge('syncing', 'Pushing...');
+        const url = getContentsApiUrl();
+        const headers = {
+          Authorization: `Bearer ${ghConfig.token}`,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json',
+        };
+
         try {
-          if (!ghFileSha) {
-            const headRes = await fetch(url, {
-              headers: {
-                Authorization: `Bearer ${ghConfig.token}`,
-                Accept: 'application/vnd.github+json',
-              },
-            });
-            if (headRes.ok) {
-              const existing = await headRes.json();
-              ghFileSha = existing.sha;
-            }
+          let latestSha = null;
+          const getRes = await fetch(url, { headers, cache: 'no-store' });
+          if (getRes.ok) {
+            const existing = await getRes.json();
+            latestSha = existing.sha || null;
+          } else if (getRes.status !== 404) {
+            const errBody = await getRes.json().catch(() => ({}));
+            throw new Error(`GET ${getRes.status}: ${errBody.message || getRes.statusText}`);
           }
 
           const payload = {
             message: `chore(budget): update ${state.selectedMonth} budget`,
             content: encodeBase64Utf8(JSON.stringify(state, null, 2)),
-            ...(ghFileSha ? { sha: ghFileSha } : {}),
+            ...(latestSha ? { sha: latestSha } : {}),
           };
 
           const putRes = await fetch(url, {
             method: 'PUT',
-            headers: {
-              Authorization: `Bearer ${ghConfig.token}`,
-              Accept: 'application/vnd.github+json',
-              'Content-Type': 'application/json',
-            },
+            headers,
             body: JSON.stringify(payload),
           });
 
-          if (!putRes.ok) throw new Error(`HTTP ${putRes.status}`);
+          if (!putRes.ok) {
+            const errBody = await putRes.json().catch(() => ({}));
+            throw new Error(`PUT ${putRes.status}: ${errBody.message || putRes.statusText}`);
+          }
+
           const updated = await putRes.json();
-          ghFileSha = updated.content.sha;
+          ghFileSha = updated.content?.sha || null;
           setSyncBadge('synced', 'GitHub Synced');
+          showToast('Updated budget-data.json on GitHub');
         } catch (err) {
           console.error('GitHub push failed:', err);
           setSyncBadge('error', 'Sync Failed');
-          showToast('GitHub push failed — saved locally');
+          showToast(err.message || 'GitHub push failed');
         }
       }
 
@@ -775,7 +792,7 @@
         showToast._t = setTimeout(() => {
           toast.classList.add('opacity-0', 'translate-y-2');
           toast.classList.remove('opacity-100', 'translate-y-0');
-        }, 2600);
+        }, 3000);
       }
 
       const monthSelect = document.getElementById('monthSelect');
@@ -1357,12 +1374,23 @@
       }
 
       // GitHub Sync Modal Handlers
+      function syncGhFormToConfig() {
+        ghConfig = {
+          owner: document.getElementById('ghOwner').value.trim() || DEFAULT_GH_CONFIG.owner,
+          repo: document.getElementById('ghRepo').value.trim() || DEFAULT_GH_CONFIG.repo,
+          branch: ghConfig.branch || 'main',
+          path: document.getElementById('ghPath').value.trim() || DEFAULT_GH_CONFIG.path,
+          token: document.getElementById('ghToken').value.trim() || DEFAULT_GH_CONFIG.token,
+        };
+        localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(ghConfig));
+      }
+
       const githubModal = document.getElementById('githubModal');
       document.getElementById('openGithubModalBtn').addEventListener('click', () => {
         document.getElementById('ghOwner').value = ghConfig.owner || DEFAULT_GH_CONFIG.owner;
         document.getElementById('ghRepo').value = ghConfig.repo || DEFAULT_GH_CONFIG.repo;
         document.getElementById('ghPath').value = ghConfig.path || DEFAULT_GH_CONFIG.path;
-        document.getElementById('ghToken').value = ghConfig.token || '';
+        document.getElementById('ghToken').value = ghConfig.token || DEFAULT_GH_CONFIG.token;
         githubModal.classList.remove('hidden');
       });
 
@@ -1372,46 +1400,28 @@
 
       document.getElementById('githubSyncForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        ghConfig = {
-          owner: document.getElementById('ghOwner').value.trim() || DEFAULT_GH_CONFIG.owner,
-          repo: document.getElementById('ghRepo').value.trim() || DEFAULT_GH_CONFIG.repo,
-          branch: ghConfig.branch || 'main',
-          path: document.getElementById('ghPath').value.trim() || DEFAULT_GH_CONFIG.path,
-          token: document.getElementById('ghToken').value.trim(),
-        };
-        ghFileSha = null;
-        localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(ghConfig));
+        syncGhFormToConfig();
         githubModal.classList.add('hidden');
-        await pullFromGithub(false);
+        await pushToGithub();
+      });
+
+      document.getElementById('pushNowBtn').addEventListener('click', async () => {
+        syncGhFormToConfig();
+        githubModal.classList.add('hidden');
+        await pushToGithub();
       });
 
       document.getElementById('pullNowBtn').addEventListener('click', async () => {
-        ghConfig = {
-          owner: document.getElementById('ghOwner').value.trim() || DEFAULT_GH_CONFIG.owner,
-          repo: document.getElementById('ghRepo').value.trim() || DEFAULT_GH_CONFIG.repo,
-          branch: ghConfig.branch || 'main',
-          path: document.getElementById('ghPath').value.trim() || DEFAULT_GH_CONFIG.path,
-          token: document.getElementById('ghToken').value.trim(),
-        };
-        localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(ghConfig));
+        syncGhFormToConfig();
         githubModal.classList.add('hidden');
         await pullFromGithub(false);
-      });
-
-      document.getElementById('disconnectGithubBtn').addEventListener('click', () => {
-        ghConfig = { ...DEFAULT_GH_CONFIG };
-        ghFileSha = null;
-        localStorage.removeItem(GH_CONFIG_KEY);
-        setSyncBadge('local', 'Local Only');
-        githubModal.classList.add('hidden');
-        showToast('GitHub sync reset to defaults');
       });
 
       // Boot
       initSelectors();
       setFormType('expense');
       renderAll();
-      setSyncBadge('syncing', 'Checking JSON...');
+      setSyncBadge('syncing', 'Syncing...');
       pullFromGithub(true);
     })();
   </script>
