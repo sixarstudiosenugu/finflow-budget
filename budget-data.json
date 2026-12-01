@@ -1,8 +1,38 @@
 {
   "currency": "₦",
-  "selectedMonth": "2026-11",
+  "selectedMonth": "2026-12",
   "sampleActive": false,
   "months": {
-    "2026-11": []
+    "2026-11": [
+      {
+        "id": "tx-1796047092256-4xng",
+        "type": "income",
+        "title": "VFX from Youngmaster",
+        "amount": 50000,
+        "category": "Other Income",
+        "date": "2026-11-29",
+        "notes": ""
+      },
+      {
+        "id": "tx-1796047274250-0wau",
+        "type": "income",
+        "title": "existing",
+        "amount": 378000,
+        "category": "Business & Sales",
+        "date": "2026-11-27",
+        "notes": "existing money"
+      }
+    ],
+    "2026-12": [
+      {
+        "id": "tx-1796152052323-zscr",
+        "type": "income",
+        "title": "VFX ROK",
+        "amount": 250000,
+        "category": "Salary & Wages",
+        "date": "2026-12-01",
+        "notes": ""
+      }
+    ]
   }
 }
